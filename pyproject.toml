@@ -1,0 +1,20 @@
+[project]
+name = "reposcout"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Sagar Sekhar Pani", email = "sagarpani22@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "pymongo>=4.20.1",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+reposcout = "reposcout:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
