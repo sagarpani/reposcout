@@ -1,10 +1,14 @@
 import logging
+import webbrowser
 
 from bson import ObjectId
 from reposcout.database import (
     get_database, get_collection, check_connection, close_connection
 )
-from reposcout.repository_service import get_repositories
+from reposcout.repository_service import (
+    get_repositories,
+    get_repository
+)
 
 from pymongo.errors import PyMongoError
 from pymongo.collection import Collection
@@ -46,6 +50,30 @@ def handle_list_repositories(repositories: Collection) -> None:
 
     print("========================================")
 
+def select_repository(repository_list: list[dict]) -> ObjectId | None:
+    """Allow the user to select a repository from the list."""
+
+    print("\n========== Select Repository ==========")
+
+    for index, repository in enumerate(repository_list, start=1):
+        print(f"{index}. {repository['full_name']}")
+
+    print("0. Go back")
+
+    while True:
+        choice = input("\nSelect a repository: ").strip()
+
+        if choice == "0":
+            return None
+
+        if not choice.isdigit() or not (1 <= int(choice) <= len(repository_list)):
+            print("Invalid selection. Please choose a valid repository number.")
+            continue
+
+        selected_repository = repository_list[int(choice) - 1]
+
+        return selected_repository["_id"]
+
 
 def handle_import_repository(repositories: Collection) -> None:
     """Import a repository from its GitHub URL."""
@@ -68,7 +96,38 @@ def handle_delete_repository(repositories: Collection) -> None:
 def handle_open_repository(repositories: Collection) -> None:
     """Open a saved repository in the browser."""
 
-    print("\nOpening repositories is not implemented yet.")
+    try:
+        repository_list = get_repository(repositories, ObjectId)
+
+        if not repository_list:
+            print("\nYour repository library is empty.")
+            return
+
+        repository_id = select_repository(repository_list)
+
+        if repository_id is None:
+            return
+
+        repository = get_repository(repositories, repository_id)
+
+        if repository is None:
+            print("\nRepository not found.")
+            return
+
+        url = repository.get("url")
+
+        if not url:
+            print("\nRepository URL is unavailable.")
+            return
+
+        webbrowser.open(url)
+
+        print(f"\nOpening {repository['full_name']} in the default browser...")
+
+    except PyMongoError:
+        logger.exception("Failed to retrieve the selected repository.")
+        print("\nUnable to retrieve repository information. Please try again.")
+
 
 
 def handle_search_repositories(repositories: Collection) -> None:
