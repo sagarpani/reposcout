@@ -27,9 +27,9 @@ def display_menu() -> None:
     print("================================")
 
 def handle_list_repositories(repositories: Collection) -> None:
-    """Display all saved repositories."""
+    """Display all saved repositories.""" 
 
-    try:
+    try: 
         repository_list = get_repositories(repositories)
     except PyMongoError:
         logger.exception("Failed to retrieve repositories.")
