@@ -1,4 +1,5 @@
 import os
+import logging
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
@@ -6,6 +7,8 @@ from pymongo.errors import PyMongoError
 
 from pymongo.database import Database
 from pymongo.collection import Collection
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -16,6 +19,10 @@ if not MONGODB_URI:
 
 client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS = 5000)
 
+def check_connection() -> None:
+    client.admin.command("ping")
+    logger.info("MongoDB connection established successfully.")
+
 def get_database(db_name: str = 'reposcout') -> Database:
     return client[db_name]
 
@@ -25,17 +32,6 @@ def get_collection(
 ) -> Collection:
     return db[collection_name]
 
-def check_connection() -> None:
-    try:
-        client.admin.command("ping")
-        print("Successfully connected to MongoDB Atlas!")
-
-    except PyMongoError:
-        client.close()
-        raise
-
-if __name__ == "__main__":
-    check_connection()
-    db = get_database()
-    print(f"Connected to database: {db.name}")
-
+def close_connection() -> None:
+    client.close()
+    logger.info("MongoDB client connection closed.")
