@@ -281,3 +281,10 @@ These are possible extensions, not features of the current implementation.
 ## License
 
 No license has been specified yet. Add a license before distributing or allowing others to reuse the project.
+
+## Author
+
+**Sagar Sekhar Pani**
+
+- GitHub: [@sagarpani](https://github.com/sagarpani)
+- LinkedIn: [Connect with me](https://www.linkedin.com/in/sagarpani/)
