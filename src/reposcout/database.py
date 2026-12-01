@@ -3,7 +3,7 @@ import logging
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
-from pymongo.errors import PyMongoError
+# from pymongo.errors import PyMongoError
 
 from pymongo.database import Database
 from pymongo.collection import Collection

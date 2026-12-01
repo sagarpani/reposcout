@@ -6,11 +6,23 @@ from reposcout.database import (
     get_database, get_collection, check_connection, close_connection
 )
 from reposcout.repository_service import (
+    prepare_repository_document,
+    add_repository,
     get_repositories,
-    get_repository
+    get_repository,
+    ensure_repository_indexes
 )
 
-from pymongo.errors import PyMongoError
+from reposcout.github_client import (
+    close_session,
+    parse_github_url,
+    fetch_repository,
+    GitHubAPIError,
+    GitHubNotFoundError,
+    GitHubRateLimitError
+)
+
+from pymongo.errors import PyMongoError, DuplicateKeyError
 from pymongo.collection import Collection
 
 
@@ -42,6 +54,7 @@ def handle_list_repositories(repositories: Collection) -> None:
 
     if not repository_list:
         logger.info("\nYour repository library is empty.")
+        return
 
     print("\n========== Saved Repositories ==========")
 
@@ -78,7 +91,60 @@ def select_repository(repository_list: list[dict]) -> ObjectId | None:
 def handle_import_repository(repositories: Collection) -> None:
     """Import a repository from its GitHub URL."""
 
-    print("\nRepository import is not implemented yet.")
+    url = input("\nEnter GitHub repository URL: ").strip()
+
+    try:
+        owner, repository = parse_github_url(url)
+    except ValueError as error:
+        print(f"\nInvalid repository URL: {error}")
+        return
+
+    print(f"\nRepository identified: {owner}/{repository}")
+
+    try:
+        repository_data = fetch_repository(owner, repository)
+
+    except GitHubNotFoundError as error:
+        print(f"\n{error}")
+        return
+
+    except GitHubRateLimitError as error:
+        print(f"\n{error}")
+        return
+
+    except GitHubAPIError as error:
+        logger.exception("GitHub API request failed.")
+        print(f"\nUnable to fetch repository: {error}")
+        return
+
+    repository_document = prepare_repository_document(repository_data)
+
+    print("\n========== Repository Preview ==========")
+    print(f"Repository:  {repository_document['full_name']}")
+    print(f"URL:         {repository_document['url']}")
+    print(f"Description: {repository_document['description'] or 'No description'}")
+    print("========================================")
+
+    confirmation = input("\nSave this repository? (y/n): ").strip().lower()
+
+    if confirmation not in {"y", "yes"}:
+        print("\nImport cancelled.")
+        return
+
+    try:
+        add_repository(repositories, repository_document)
+
+    except DuplicateKeyError:
+        print("\nThis repository is already in your library.")
+        return
+
+    except PyMongoError:
+        logger.exception("Failed to save repository.")
+        print("\nUnable to save repository. Please try again.")
+        return
+
+    print(f"\nSuccessfully saved {repository_document['full_name']}!")
+
 
 
 def handle_update_repository(repositories: Collection) -> None:
@@ -97,7 +163,7 @@ def handle_open_repository(repositories: Collection) -> None:
     """Open a saved repository in the browser."""
 
     try:
-        repository_list = get_repository(repositories, ObjectId)
+        repository_list = get_repositories(repositories)
 
         if not repository_list:
             print("\nYour repository library is empty.")
@@ -154,6 +220,7 @@ def main() -> None:
 
         db = get_database()
         repositories = get_collection(db, "repositories")
+        ensure_repository_indexes(repositories)
         logger.info("Connected to MongoDB Atlas.")
         logger.info("Reposcout is live.")
 
@@ -196,6 +263,7 @@ def main() -> None:
         print("\n\nApplication interrupted. Exiting RepoScout.")
 
     finally:
+        close_session()
         close_connection()
         logger.info("RepoScout application closed.")
     
