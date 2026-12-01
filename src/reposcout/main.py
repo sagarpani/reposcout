@@ -10,7 +10,8 @@ from reposcout.repository_service import (
     add_repository,
     get_repositories,
     get_repository,
-    ensure_repository_indexes
+    ensure_repository_indexes,
+    update_repository_note
 )
 
 from reposcout.github_client import (
@@ -164,11 +165,37 @@ def handle_import_repository(repositories: Collection) -> None:
 
 
 
-def handle_update_repository(repositories: Collection) -> None:
-    """Update a saved repository."""
+def handle_edit_repository_note(repositories: Collection) -> None:
+    """Edit the personal note attached to a repository."""
 
-    print("\nRepository update is not implemented yet.")
+    try:
+        repository_list = get_repositories(repositories)
 
+        if not repository_list:
+            print("\nYour repository library is empty.")
+            return
+
+        repository_id = select_repository(repository_list)
+
+        if repository_id is None:
+            return
+
+        note = input("\nEnter your new note (leave empty to clear): ").strip()
+
+        updated = update_repository_note(
+            repositories,
+            repository_id,
+            note or None
+        )
+
+        if updated:
+            print("\nPersonal note updated successfully.")
+        else:
+            print("\nRepository not found.")
+
+    except PyMongoError:
+        logger.exception("Failed to update repository note.")
+        print("\nUnable to update the personal note. Please try again.")
 
 def handle_delete_repository(repositories: Collection) -> None:
     """Delete a saved repository."""
@@ -254,7 +281,7 @@ def main() -> None:
                     handle_import_repository(repositories)
 
                 case "3":
-                    handle_update_repository(repositories)
+                    handle_edit_repository_note(repositories)
 
                 case "4":
                     handle_delete_repository(repositories)

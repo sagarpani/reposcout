@@ -38,3 +38,13 @@ def ensure_repository_indexes(repositories: Collection) -> None:
         unique=True,
         name="unique_github_id"
     )
+
+def update_repository_note(repositories: Collection, repository_id: ObjectId, note: str | None) -> bool:
+    """Update a repository's personal note."""
+    
+    result = repositories.update_one(
+        {"_id": repository_id},
+        {"$set": {"note": note}}
+    )
+
+    return result.matched_count == 1
