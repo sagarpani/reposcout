@@ -272,9 +272,10 @@ def handle_open_repository(repositories: Collection) -> None:
             print("\nRepository URL is unavailable.")
             return
 
-        webbrowser.open(url)
-
-        print(f"\nOpening {repository['full_name']} in the default browser...")
+        if webbrowser.open(url):
+            print(f"\nOpening {repository['full_name']} in your browser...")
+        else:
+            print("\nUnable to open the repository in your browser.")
 
     except PyMongoError:
         logger.exception("Failed to retrieve the selected repository.")
