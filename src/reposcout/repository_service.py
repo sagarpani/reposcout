@@ -13,13 +13,14 @@ def get_repository(repositories: Collection, repository_id: ObjectId) -> dict | 
 
     return repositories.find_one({"_id": repository_id})
 
-def prepare_repository_document(repository_data: dict) -> dict:
+def prepare_repository_document(repository_data: dict, note: str | None = None) -> dict:
     """Transform GitHub API data into a RepoScout document."""
     return {
         "github_id": repository_data["id"],
         "full_name": repository_data["full_name"],
         "url": repository_data["html_url"],
-        "description": repository_data["description"]
+        "description": repository_data["description"],
+        "note": note or None
     }
 
 def add_repository(repositories: Collection, repository_document: dict) -> ObjectId:

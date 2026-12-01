@@ -60,6 +60,7 @@ def handle_list_repositories(repositories: Collection) -> None:
 
     for index, repository in enumerate(repository_list, start=1):
         print(f"{index}. {repository['full_name']}")
+        print(f"   Note: {repository.get('note') or 'No note attached'}")
 
     print("========================================")
 
@@ -117,12 +118,28 @@ def handle_import_repository(repositories: Collection) -> None:
         print(f"\nUnable to fetch repository: {error}")
         return
 
-    repository_document = prepare_repository_document(repository_data)
+    while True:
+        add_note = input(
+            "\nWould you like to attach a personal note? (y/n): "
+        ).strip().lower()
+
+        if add_note in {"y", "yes"}:
+            note = input("\nEnter your note: ").strip()
+            break
+
+        if add_note in {"n", "no"}:
+            note = None
+            break
+
+        print("Invalid choice. Please enter y or n.")
+
+    repository_document = prepare_repository_document(repository_data, note)
 
     print("\n========== Repository Preview ==========")
     print(f"Repository:  {repository_document['full_name']}")
     print(f"URL:         {repository_document['url']}")
     print(f"Description: {repository_document['description'] or 'No description'}")
+    print(f"Personal Note: {repository_document['note'] or 'No note attached'}")
     print("========================================")
 
     confirmation = input("\nSave this repository? (y/n): ").strip().lower()
