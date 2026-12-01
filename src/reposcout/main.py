@@ -11,7 +11,8 @@ from reposcout.repository_service import (
     get_repositories,
     get_repository,
     ensure_repository_indexes,
-    update_repository_note
+    update_repository_note,
+    delete_repository
 )
 
 from reposcout.github_client import (
@@ -200,7 +201,48 @@ def handle_edit_repository_note(repositories: Collection) -> None:
 def handle_delete_repository(repositories: Collection) -> None:
     """Delete a saved repository."""
 
-    print("\nRepository deletion is not implemented yet.")
+    try:
+        repository_list = get_repositories(repositories)
+
+        if not repository_list:
+            print("\nYour repository library is empty.")
+            return
+
+        repository_id = select_repository(repository_list)
+
+        if repository_id is None:
+            return
+
+        repository = get_repository(repositories, repository_id)
+
+        if repository is None:
+            print("\nRepository not found.")
+            return
+
+        print("\n========== Repository Details ==========")
+        print(f"Repository: {repository['full_name']}")
+        print(f"Note: {repository.get('note') or 'No note attached'}")
+        print("========================================")
+
+
+        confirmation = input(
+            "\nAre you sure you want to delete this repository? (y/n): "
+        ).strip().lower()
+
+        if confirmation not in {"y", "yes"}:
+            print("\nDeletion cancelled.")
+            return
+
+        deleted = delete_repository(repositories, repository_id)
+
+        if deleted:
+            print(f"\nSuccessfully deleted {repository['full_name']}!")
+        else:
+            print("\nRepository could not be found.")
+
+    except PyMongoError:
+        logger.exception("Failed to delete repository.")
+        print("\nUnable to delete the repository. Please try again.")
 
 
 def handle_open_repository(repositories: Collection) -> None:
