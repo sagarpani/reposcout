@@ -1,4 +1,5 @@
 from bson import ObjectId
+import re
 
 from pymongo.collection import Collection
 
@@ -60,3 +61,17 @@ def delete_repository(
     )
 
     return result.deleted_count == 1
+
+
+def search_repositories(repositories: Collection, query: str) -> list[dict]:
+    """Search repositories by name, description, or personal note."""
+
+    pattern = re.escape(query.strip())
+
+    return list(repositories.find({
+        "$or": [
+            {"full_name": {"$regex": pattern, "$options": "i"}},
+            {"description": {"$regex": pattern, "$options": "i"}},
+            {"note": {"$regex": pattern, "$options": "i"}}
+        ]
+    }))

@@ -12,7 +12,8 @@ from reposcout.repository_service import (
     get_repository,
     ensure_repository_indexes,
     update_repository_note,
-    delete_repository
+    delete_repository,
+    search_repositories
 )
 
 from reposcout.github_client import (
@@ -286,7 +287,33 @@ def handle_open_repository(repositories: Collection) -> None:
 def handle_search_repositories(repositories: Collection) -> None:
     """Search saved repositories."""
 
-    print("\nRepository search is not implemented yet.")
+    query = input("\nEnter a search keyword: ").strip()
+
+    if not query:
+        print("\nSearch keyword cannot be empty.")
+        return
+
+    try:
+        results = search_repositories(repositories, query)
+
+        if not results:
+            print(f"\nNo repositories found matching '{query}'.")
+            return
+
+        print("\n========== Search Results ==========")
+
+        for index, repository in enumerate(results, start=1):
+            print(f"{index}. {repository['full_name']}")
+            print(
+                f"   Note: {repository.get('note') or 'No note attached'}"
+            )
+
+        print("====================================")
+
+    except PyMongoError:
+        logger.exception("Failed to search repositories.")
+        print("\nUnable to search repositories. Please try again.")
+
 
 def get_menu_choice() -> str:
     """Get and validate the user's menu selection."""
