@@ -38,7 +38,7 @@ def display_menu() -> None:
     print("\n========== RepoScout ==========")
     print("1. List repositories")
     print("2. Import repository")
-    print("3. Update repository")
+    print("3. Edit personal note")
     print("4. Delete repository")
     print("5. Open repository in browser")
     print("6. Search repositories")
@@ -56,7 +56,7 @@ def handle_list_repositories(repositories: Collection) -> None:
         return
 
     if not repository_list:
-        logger.info("\nYour repository library is empty.")
+        print("\nYour repository library is empty.")
         return
 
     print("\n========== Saved Repositories ==========")
@@ -74,6 +74,7 @@ def select_repository(repository_list: list[dict]) -> ObjectId | None:
 
     for index, repository in enumerate(repository_list, start=1):
         print(f"{index}. {repository['full_name']}")
+        print(f"   Note: {repository.get('note') or 'No note attached'}")
 
     print("0. Go back")
 
@@ -377,8 +378,11 @@ def main() -> None:
         print("\n\nApplication interrupted. Exiting RepoScout.")
 
     finally:
-        close_session()
-        close_connection()
+        try:
+            close_session()
+        finally:
+            close_connection()
+
         logger.info("RepoScout application closed.")
     
 
